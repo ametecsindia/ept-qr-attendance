@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.EptQr" parent="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+        <item name="android:colorPrimary">#101820</item>
+        <item name="android:colorPrimaryDark">#101820</item>
+        <item name="android:colorAccent">#0C8A92</item>
+        <item name="android:statusBarColor">#101820</item>
+        <item name="android:navigationBarColor">#FFFFFF</item>
+        <item name="android:windowBackground">@android:color/white</item>
+        <item name="android:windowSplashScreenBackground">#101820</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+    </style>
+    <style name="Theme.EptQr.Result">
+        <item name="android:windowBackground">#101820</item>
+    </style>
+</resources>

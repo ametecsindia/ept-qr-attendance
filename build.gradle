@@ -1,0 +1,5 @@
+// EPT QR Attendance — SmartEPT employee QR attendance app (native Android, Kotlin). Forked from the QRONEX 1.0.1 app.
+plugins {
+    id 'com.android.application' version '8.10.1' apply false
+    id 'org.jetbrains.kotlin.android' version '2.1.21' apply false
+}

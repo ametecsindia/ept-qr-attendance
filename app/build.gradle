@@ -1,0 +1,101 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+
+// 11-Nov-2026: release signing (Play upload key) is read from keystore.properties if present — same as the Admin app.
+def keystoreProps = new Properties()
+def keystoreFile = rootProject.file('keystore.properties')
+if (keystoreFile.exists()) {
+    keystoreProps.load(new FileInputStream(keystoreFile))
+}
+
+android {
+    namespace 'com.ametecs.smartept.qr'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'com.ametecs.smartept.qr'
+        minSdk 24
+        targetSdk 36   // Google Play: new apps and updates must target API 36 since 31-Aug-2026
+        versionCode 12
+        versionName '1.3.8'
+        buildConfigField 'String', 'SERVER_URL', '""'
+    }
+
+    if (keystoreProps.containsKey('storeFile')) {
+        signingConfigs {
+            release {
+                storeFile rootProject.file(keystoreProps['storeFile'])
+                storePassword keystoreProps['storePassword']
+                keyAlias keystoreProps['keyAlias']
+                keyPassword keystoreProps['keyPassword']
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            // Testing against your PC (http://<PC IP>:8000) needs plain HTTP; release builds are HTTPS only.
+            manifestPlaceholders = [cleartext: 'true']
+        }
+        release {
+            minifyEnabled false
+            manifestPlaceholders = [cleartext: 'false']
+            if (keystoreProps.containsKey('storeFile')) {
+                signingConfig signingConfigs.release
+            }
+            // Signed with the Play upload key by Build → Generate Signed App Bundle (see the Play submission guide).
+        }
+    }
+    buildFeatures { buildConfig true }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = '17' }
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
+
+dependencies {
+    implementation 'com.journeyapps:zxing-android-embedded:4.3.0'
+    implementation 'androidx.core:core:1.13.1' // the scanner needs it but doesn't bundle it
+    implementation 'com.google.android.gms:play-services-location:21.3.0'
+}
+
+// 07-Nov-2026: every APK Android Studio builds (Build → Build APK(s)) is also copied to the one releases folder:
+// C:\SmartEPT-Releases\6-Mobile-Apps\EPT-QR-Attendance\v<version>\EPT-QR-Attendance-<version>-<debug|release>.apk
+def smarteptReleases = new File('C:/SmartEPT-Releases/6-Mobile-Apps/EPT-QR-Attendance')
+android.applicationVariants.all { v ->
+    v.assembleProvider.get().doLast {
+        if (!new File('C:/SmartEPT-Releases').exists()) return   // not the build PC
+        v.outputs.each { o ->
+            def apk = o.outputFile
+            if (apk == null || !apk.exists()) return
+            def dir = new File(smarteptReleases, "v${v.versionName}")
+            dir.mkdirs()
+            def out = new File(dir, "EPT-QR-Attendance-${v.versionName}-${v.buildType.name}.apk")
+            java.nio.file.Files.copy(apk.toPath(), out.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+            println "SmartEPT: copied to ${out}"
+        }
+    }
+}
+
+// 11-Nov-2026: the signed Play bundle (Build → Generate Signed App Bundle → release) is copied there too:
+// C:\SmartEPT-Releases\6-Mobile-Apps\EPT-QR-Attendance\v<version>\EPT-QR-Attendance-<version>-release.aab
+tasks.matching { it.name == 'bundleRelease' }.configureEach { t ->
+    t.doLast {
+        if (!new File('C:/SmartEPT-Releases').exists()) return   // not the build PC
+        def aab = layout.buildDirectory.file('outputs/bundle/release/app-release.aab').get().asFile
+        if (!aab.exists()) return
+        def v = android.defaultConfig.versionName
+        def dir = new File(smarteptReleases, "v${v}")
+        dir.mkdirs()
+        def out = new File(dir, "EPT-QR-Attendance-${v}-release.aab")
+        java.nio.file.Files.copy(aab.toPath(), out.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+        println "SmartEPT: copied to ${out}"
+    }
+}
